@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "active_version": "07dec20267",
+  "snapshots": [
+    {
+      "version": "07dec20267",
+      "uri": null,
+      "sha256": "4be546959b228051ef8584eeecd3f913f22fa23a8e61d922ea920e906c876906",
+      "size_bytes": 186654095,
+      "source": "Inherited OWID-style country-level COVID-19 snapshot; original download location unverified",
+      "retrieved_at_utc": null,
+      "acquisition_note": "Inherited local bytes. Acquisition timestamp and original download URL are unknown."
+    }
+  ]
+}

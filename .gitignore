@@ -1,0 +1,18 @@
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Raw snapshots are restored from the version manifest
+/dataset/*/compact.csv
+
+# Local run outputs
+/artifacts/
+.cometml-runs/
+.ipynb_checkpoints/
+.agent/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/

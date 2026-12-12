@@ -1,0 +1,220 @@
+name: Train baseline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - dataset/manifest.json
+      - src/**
+      - configs/**
+      - notebooks/01_raw_eda.ipynb
+      - notebooks/02_regional_forecasts.ipynb
+      - pyproject.toml
+      - .github/workflows/ci.yml
+      - .github/workflows/train.yml
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Registered snapshot version (blank uses active_version)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  train:
+    if: github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    outputs:
+      promote: ${{ steps.gate.outputs.promote }}
+      origin: ${{ steps.gate.outputs.origin }}
+      data_version: ${{ steps.snapshot.outputs.version }}
+      data_sha256: ${{ steps.snapshot.outputs.sha256 }}
+      source_sha256: ${{ steps.gate.outputs.source_sha256 }}
+      artifact_name: baseline-${{ github.run_id }}-${{ github.run_attempt }}
+    env:
+      REQUESTED_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project
+        run: python -m pip install -e .
+      - name: Verify or retrieve registered raw data
+        id: snapshot
+        shell: bash
+        run: |
+          if [[ -n "$REQUESTED_VERSION" ]]; then
+            python -m epiwarn.manifest --resolve --version "$REQUESTED_VERSION"
+          else
+            python -m epiwarn.manifest --resolve
+          fi
+      - name: Run EDA and baseline
+        env:
+          COMET_API_KEY: ${{ secrets.COMET_API_KEY }}
+          DATA_PATH: ${{ steps.snapshot.outputs.data_path }}
+          DATA_SHA256: ${{ steps.snapshot.outputs.sha256 }}
+          RUN_DIRECTORY: artifacts/${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          if [[ -z "$COMET_API_KEY" ]]; then
+            echo "Set the COMET_API_KEY Actions secret before running trusted training." >&2
+            exit 1
+          fi
+          python -m epiwarn.pipeline --data "$DATA_PATH" --expected-sha256 "$DATA_SHA256" --output "$RUN_DIRECTORY" --comet
+          python -m epiwarn.finalize --run-dir "$RUN_DIRECTORY" --comet
+      - name: Set current issue date
+        id: issue
+        shell: bash
+        run: |
+          today="$(date -u +%F)"
+          weekday="$(date -u +%u)"
+          origin="$(date -u -d "$today - $weekday days" +%F)"
+          echo "origin=$origin" >> "$GITHUB_OUTPUT"
+      - name: Produce current issue or abstention
+        env:
+          DATA_PATH: ${{ steps.snapshot.outputs.data_path }}
+          DATA_SHA256: ${{ steps.snapshot.outputs.sha256 }}
+          DATA_VERSION: ${{ steps.snapshot.outputs.version }}
+          ISSUE_ORIGIN: ${{ steps.issue.outputs.origin }}
+          RUN_DIRECTORY: artifacts/${{ github.run_id }}-${{ github.run_attempt }}
+        run: >-
+          python -m epiwarn.current
+          --data "$DATA_PATH"
+          --expected-sha256 "$DATA_SHA256"
+          --data-version "$DATA_VERSION"
+          --origin "$ISSUE_ORIGIN"
+          --output "$RUN_DIRECTORY/current"
+      - name: Check research and current issue gates
+        id: gate
+        env:
+          ISSUE_ORIGIN: ${{ steps.issue.outputs.origin }}
+          DATA_SHA256: ${{ steps.snapshot.outputs.sha256 }}
+          DATA_VERSION: ${{ steps.snapshot.outputs.version }}
+          RUN_DIRECTORY: artifacts/${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          run = Path(os.environ["RUN_DIRECTORY"])
+          historical = json.loads((run / "run.json").read_text(encoding="utf-8"))
+          current = json.loads((run / "current/run.json").read_text(encoding="utf-8"))
+          manifest = json.loads(Path("dataset/manifest.json").read_text(encoding="utf-8"))
+          expected_hash = os.environ["DATA_SHA256"]
+          version = os.environ["DATA_VERSION"]
+          origin = os.environ["ISSUE_ORIGIN"]
+          source_digest = historical.get("source_sha256")
+          valid_source = isinstance(source_digest, str) and re.fullmatch(r"[a-f0-9]{64}", source_digest) is not None
+          checks = {
+              "historical research gate": historical.get("release_gate") == "pass",
+              "current issue gate": current.get("release_gate") == "pass",
+              "current issue type": current.get("kind") == "current_issue",
+              "current issue origin": current.get("origin") == origin,
+              "same snapshot": historical.get("data_sha256") == current.get("data_sha256") == expected_hash,
+              "same source and dependencies": valid_source and current.get("source_sha256") == source_digest,
+              "active version": current.get("data_version") == manifest.get("active_version") == version,
+          }
+          for label, passed in checks.items():
+              print(f"{label}: {'pass' if passed else 'hold'}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"promote={'true' if all(checks.values()) else 'false'}\n")
+              output.write(f"origin={origin}\n")
+              output.write(f"source_sha256={source_digest if valid_source else ''}\n")
+          PY
+      - name: Upload run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+  publish:
+    if: needs.train.outputs.promote == 'true'
+    needs: train
+    runs-on: ubuntu-latest
+    concurrency:
+      group: baseline-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_ORIGIN: ${{ needs.train.outputs.origin }}
+      DATA_VERSION: ${{ needs.train.outputs.data_version }}
+      DATA_SHA256: ${{ needs.train.outputs.data_sha256 }}
+      SOURCE_SHA256: ${{ needs.train.outputs.source_sha256 }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.train.outputs.artifact_name }}
+          path: bundle
+      - name: Verify branch head and package the evidence
+        id: package
+        shell: bash
+        run: |
+          head_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "A newer main commit exists; this run will not publish." >&2
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          info = {
+              "commit": os.environ["GITHUB_SHA"],
+              "data_version": os.environ["DATA_VERSION"],
+              "data_sha256": os.environ["DATA_SHA256"],
+              "source_sha256": os.environ["SOURCE_SHA256"],
+              "current_issue_origin": os.environ["ISSUE_ORIGIN"],
+              "historical_evaluation": "retrospective_single_vintage",
+          }
+          Path("release-info.json").write_text(json.dumps(info, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          PY
+          tar -czf baseline-bundle.tgz -C bundle .
+          sha256sum baseline-bundle.tgz release-info.json > SHA256SUMS
+          echo "tag=baseline-$ISSUE_ORIGIN-$GITHUB_SHA-$DATA_SHA256-$SOURCE_SHA256" >> "$GITHUB_OUTPUT"
+      - name: Publish verified research bundle
+        env:
+          RELEASE_TAG: ${{ steps.package.outputs.tag }}
+        shell: bash
+        run: |
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')"
+            if [[ "$draft" == "false" ]]; then
+              mkdir existing
+              gh release download "$RELEASE_TAG" -D existing -p baseline-bundle.tgz -p release-info.json -p SHA256SUMS
+              cmp release-info.json existing/release-info.json
+              (cd existing && sha256sum -c SHA256SUMS)
+              echo "This input and issue date already have a verified published release."
+              exit 0
+            fi
+          else
+            gh release create "$RELEASE_TAG" --draft --latest=false --target "$GITHUB_SHA" \
+              --title "Baseline issue $ISSUE_ORIGIN" \
+              --notes "Research bundle with dated current-issue forecast and separately labelled retrospective evaluation."
+          fi
+          gh release upload "$RELEASE_TAG" baseline-bundle.tgz release-info.json SHA256SUMS --clobber
+          mkdir verified
+          gh release download "$RELEASE_TAG" -D verified -p baseline-bundle.tgz -p release-info.json -p SHA256SUMS
+          cmp release-info.json verified/release-info.json
+          (cd verified && sha256sum -c SHA256SUMS)
+          head_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "A newer main commit exists; retaining this release as a draft." >&2
+            exit 1
+          fi
+          gh release edit "$RELEASE_TAG" --draft=false --latest=false

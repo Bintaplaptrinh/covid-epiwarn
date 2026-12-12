@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Validate dataset manifest and existing records
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          if [[ -n "$BASE_SHA" && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] && git cat-file -e "$BASE_SHA:dataset/manifest.json" 2>/dev/null; then
+            git show "$BASE_SHA:dataset/manifest.json" > "${RUNNER_TEMP}/previous-manifest.json"
+            python -m epiwarn.manifest --previous "${RUNNER_TEMP}/previous-manifest.json"
+          else
+            python -m epiwarn.manifest
+          fi
+      - name: Run fixture tests
+        run: python -m pytest

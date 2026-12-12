@@ -1,0 +1,18 @@
+# Verification handoff
+
+Create deterministic, small fixtures with the implementation and run them on pull requests. Use the real, versioned snapshot for a separate full EDA, backtest and model-diagnostic run. The checks below describe observable behavior.
+
+| Case | Fixture or change | Expected evidence |
+| --- | --- | --- |
+| Snapshot identity | Restore exact bytes; then change one byte while keeping the version ID | Exact bytes pass. A digest mismatch stops intake before EDA. A new valid manifest entry selects the new version. |
+| Full snapshot scope | Supply early and late dates, an individually coded location outside the pilot and an aggregate | Training and planned origins extend with source coverage. The forecast ledger includes the individual location. The raw inventory retains the aggregate. |
+| Raw EDA order | Start from an empty output directory and a raw CSV with blanks, explicit zeros and duplicate keys | Run history shows the raw EDA stage and its findings before any cleaned panel. The input digest is unchanged. |
+| Cadence and recurrence | Give two countries the same weekly totals. Spread one across seven days and batch the other on Sunday. Include a long flat stretch and an isolated wave. | The notebook exposes different positive-weekday profiles, zero runs and sample sizes. A single wave provides insufficient evidence for seasonal recurrence. The baseline eligibility ledger explains the batching case. |
+| Origin cutoff | Alter observations strictly after the origin's last usable report date; remove a calendar day and give two countries different count patterns | With the same training sample and seed, predictor construction and issued draws for that origin stay the same. Features never jump a missing calendar date by row offset or borrow a neighbor's history. Matured scores may change. |
+| Horizon and maturity | Use origin 2022-07-03 with the baseline embargo. Mark one day in the second week blank. | Last usable date is June 26. The gap is simulated. The seven-day label covers July 4–10 and can be scored. The 14-day label covers July 4–17 and is pending or invalid according to the recorded reason. |
+| Draw aggregation | Supply two nonnegative paths with peaks on different days. Include an all-zero path. | Totals equal the sum within each draw. The 14-day total is at least the seven-day total for each path. Directly summing marginal quantiles cannot pass this fixture. |
+| Utility and sensitivity | Use the numerical example and cost grid in the baseline contract. Include an equal-utility pair. | The reference row selects the low intervention. Recomputing at each multiplier uses identical draws, proper horizon and population units. A tie selects the lower intervention. |
+| Matched evaluation | Remove one country/origin key from WISE and one complete label from both tracks | Coverage and exclusions remain visible. The comparison cannot gain an advantage by silently dropping a hard region. Statistical gates use the matched protocol. |
+| Release and replay | Rerun a prior candidate, change the manifest, hold back labels, simulate a failed fit or upload, and complete an older run late | Retries are traceable. Pending forecasts survive until maturity. A failed or superseded run cannot replace the last successful deployment. |
+
+Before first delivery, reproduce one release from its manifest in a clean environment and reconcile a notebook table row against the saved predictions and utilities. The native workflow verification cases cover pull requests, training triggers, Comet tracking and rollback. [Workflow acceptance checks](../.github/workflows/README.md)
