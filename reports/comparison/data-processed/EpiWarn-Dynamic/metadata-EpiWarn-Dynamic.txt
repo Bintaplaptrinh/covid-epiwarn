@@ -1,0 +1,8 @@
+team_name: EpiWarn
+model_name: Dynamic
+model_abbr: EpiWarn-Dynamic
+team_model_designation: primary
+ensemble_of_hub_models: false
+methods: Retrospective national weekly Poisson log random walk with posterior predictive median and seven quantiles.
+data_inputs: Revised US reported incident cases from the historical COVID-19 Forecast Hub.
+methods_long: Single-series weekly adaptation using 52 completed weeks through the Saturday before the forecast date. Local research export only.

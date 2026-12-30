@@ -1,0 +1,17 @@
+forecast_date,target,target_end_date,location,type,quantile,value
+2021-09-06,1 wk ahead inc case,2021-09-11,US,point,NA,1152636.0
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.025,762999.8
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.1,875913.1
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.25,997202.0
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.5,1152636.0
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.75,1328733.25
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.9,1512898.5999999999
+2021-09-06,1 wk ahead inc case,2021-09-11,US,quantile,0.975,1772056.0250000001
+2021-09-06,2 wk ahead inc case,2021-09-18,US,point,NA,1149004.5
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.025,640176.925
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.1,792189.6
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.25,938305.0
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.5,1149004.5
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.75,1405105.75
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.9,1683003.3
+2021-09-06,2 wk ahead inc case,2021-09-18,US,quantile,0.975,2075457.4000000001

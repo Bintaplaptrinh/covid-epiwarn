@@ -22,7 +22,7 @@ def execute_report(run_dir: Path) -> None:
     from nbclient import NotebookClient
     from nbconvert import HTMLExporter
 
-    source = PROJECT_ROOT / "notebooks" / "02_regional_forecasts.ipynb"
+    source = PROJECT_ROOT / "notebooks" / "regional_release_report.ipynb"
     notebook = nbformat.read(source, as_version=4)
     original = os.environ.get("EPIWARN_REPORT_DIR")
     os.environ["EPIWARN_REPORT_DIR"] = str(run_dir)
@@ -275,7 +275,7 @@ def finalize(run_dir: Path, comet: bool = False) -> dict:
             " ".join(failures) if failures else "All numerical and reporting evidence checks passed."
         )
         metadata["finalization"] = facts
-        report_source = PROJECT_ROOT / "notebooks" / "02_regional_forecasts.ipynb"
+        report_source = PROJECT_ROOT / "notebooks" / "regional_release_report.ipynb"
         metadata["finalization_provenance"] = {
             "finalizer_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
             "report_notebook_source_sha256": sha256(report_source.read_bytes()).hexdigest(),

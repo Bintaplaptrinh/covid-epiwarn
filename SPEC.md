@@ -13,6 +13,35 @@ For each eligible country and forecast origin, estimate how many confirmed cases
 | §5.2. Predictive map or regional table | Use a table as the baseline presentation | Every displayed value can be reconciled to the saved forecast or decision output |
 | Suggested extension | WISE tests a time-varying model with overdispersion and evidence-based recurrence terms | Paired comparison and ablation on the baseline evaluation contract |
 
+## Primary research solution
+
+EpiWarn-Dynamic uses the posterior predictive median of each horizon total for point forecasts and the full paths for threshold and growth probabilities. This retrospective selection applies to the [research comparison](reports/dynamic_draft.md). Retain the static model as a reference and report posterior mean errors separately. The national weekly Hub variant is evaluated separately from the hierarchical weekly pilot. Selection does not authorize operational release or override eligibility and stability checks.
+
+## Matched notebook experiment · 2021–2022
+
+For notebooks 02–05, use the archived five-country pilot calendar in [pilot.py](src/epiwarn/pilot.py). This takes precedence over the full-snapshot schedule below for these four notebooks. The separate [release report](notebooks/regional_release_report.ipynb) still runs through the existing finalizer.
+
+| Setting | Common contract |
+|---|---|
+| Data | Verified compact.csv from 07dec20267, restricted to 2021-01-01 through 2022-12-31 inclusive. VNM, IDN, MYS, PHL, THA. Use retrospective reported counts. |
+| Training | Expanding history from 2021-01-01 through t−7 inclusive, with the same prepare_fold eligibility, lag features for Static, cadence and valid response dates. Keep the eligibility ledger. Dynamic and the three standalone controls aggregate eligible response days into complete Monday–Sunday totals for issue regions. Reject incomplete calendars. Static retains its daily lag and original training eligibility. |
+| Forecast origins | 11 development Sundays from 2022-07-03 through 2022-09-11, then 11 test Sundays from 2022-10-02 through 2022-12-11. No September gap origins. This is a retrospective comparison. |
+| Draws | 4 chains, 1,500 tuning and 2,000 retained draws per chain. Seed 42 plus days from 2021-01-01, add 100,000 for simulation. Simulate 7 bridge days and 14 target days for Static, or one bridge week and two target weeks for Dynamic. Exclude bridge days from every score and event. |
+| Evaluation | Match country, origin, horizon, cutoff, snapshot and truth. Separate development and test. Hold a fit if diagnostics are nonfinite, R-hat ≥1.01, either ESS <400 or any divergence. Hold simulated counts above one billion per step. Abort nonfinite or excessive weekly rates before sampling. Apply the intersection of passing country-origins to both models. Show exclusions. Report MAE/MSE for posterior means, median MAE, WIS per 100k and 95% coverage. |
+
+Run in order from the project or notebooks directory with the project Python kernel. Files live under artifacts/pilot_weekly_2021_2022. Keep the older 2021-09-05 single-origin experiment separate. Use a fresh output directory when changing model or sampler settings.
+
+1. [02 Static](notebooks/02_regional_forecasts.ipynb) validates archived baseline-verified paths against the pilot or fits the baseline if the archive is absent.
+2. [03 Dynamic](notebooks/03_dynamic_state_space.ipynb) fits the hierarchical Poisson Gaussian random walk, saves weekly paths and compares paired rows. Optional parallel precomputation via `python -m epiwarn.pilot` after installing the project.
+3. [04 Bayesian Decision Threshold](notebooks/04_bayesian_decision_threshold.ipynb) defines an event as an H-day total strictly above the 90th percentile of complete H-day rolling sums for that country through cutoff. Compare posterior event frequency to η = FP/(FP+FN), with illustrative costs FP=1, FN=4 and zero correct costs. Report Brier score, false alarms, misses and observed mean loss. Keep the original three-action utility analysis separate.
+4. [05 Growth probability](notebooks/05_growth_probability.ipynb) compares days 8–14 against days 1–7 within each draw. Score strict increases and increases above 20% with Brier scores. With week one zero, any positive week two qualifies under both inequalities. These are events in reported counts, not estimates of R.
+
+5. [Seven-method benchmark](reports/sea_benchmark.py) uses median totals for Static and Dynamic, ARIMA(1,1,0), damped ETS and an xLSTM block. HubMean and CDCMedian combine Static, ARIMA, ETS and xLSTM by equal mean and median respectively. Score the same 7/14-day keys for all models. Average MAE and MSE by country with equal country weights before taking the square root of MSE.
+
+Thresholds and costs are research scenarios. See [Parag et al. (2025), Eq. 1](https://doi.org/10.1038/s42005-025-02358-w). The event definitions are project choices.
+
+## Full-snapshot release workflow
+
 The project covers the entire registered snapshot. The bundled version spans 2020-01-01 through 2026-11-08. Inventory every source location and assess every country or territory series for forecast eligibility at each weekly origin. Derive the initial EDA cutoff and backtest calendar from snapshot coverage. Each origin uses the full available history through its seven-day reporting embargo and evaluates both horizons where eligible. For later snapshots, recompute the calendar, compare revisions on common forecast keys and prepare a separately dated batch issue. [Baseline](docs/baseline.md) · [WISE](docs/wise.md)
 
 The course sheet supplies the scientific requirements. The user's additional requirements are raw EDA before preprocessing, baseline first, a GitHub data-version loop, Comet visualization, and a description-only handoff. [Original brief](09_Canh_Bao_Dich_Benh.docx) · [Source notes](.agent/references/sources.md)

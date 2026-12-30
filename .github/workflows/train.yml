@@ -8,7 +8,7 @@ on:
       - src/**
       - configs/**
       - notebooks/01_raw_eda.ipynb
-      - notebooks/02_regional_forecasts.ipynb
+      - notebooks/regional_release_report.ipynb
       - pyproject.toml
       - .github/workflows/ci.yml
       - .github/workflows/train.yml

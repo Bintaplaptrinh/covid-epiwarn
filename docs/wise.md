@@ -41,6 +41,6 @@ If a gate fails, retain the incumbent release and publish the candidate's diagno
 
 ## Reporting and implementation checks
 
-- Extend the regional reporting notebook with paired scores by country and horizon, an interval-versus-observation plot on shared axes, and a table of expected-utility action changes. Keep the fitted variant name, data version and scenario units visible. [Regional forecast notebook](../notebooks/02_regional_forecasts.ipynb)
+- Extend the regional reporting notebook with paired scores by country and horizon, an interval-versus-observation plot on shared axes, and a table of expected-utility action changes. Keep the fitted variant name, data version and scenario units visible. [Regional forecast notebook](../notebooks/regional_release_report.ipynb)
 - Show the development ablation table, feature inclusion rationale and sealed-period results separately. Include a case where the models disagree, or record agreement on all evaluated rows. Persist predictions and utility results before rendering plots. [Report and artifact guidance](../reports/README.md)
 - Exercise a declined seasonal feature, a one-region cadence failure, incomplete 14-day truth, a reversed quantile, a moved truth vintage and a missing paired prediction. The appropriate row status or release gate should identify each case. Re-running the same pinned input should reproduce the forecast summaries within the declared numerical tolerance.

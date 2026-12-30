@@ -12,7 +12,7 @@ The baseline implementation uses the modules below from both local runs and GitH
 | `wise.py` | Same fold and WISE configuration → challenger paths and ablation results | Planned challenger on the baseline interface, with identical draw and forecast semantics. |
 | `evaluate.py` | Paths, forecast keys and matured observations → interval summaries, scores, paired differences and diagnostics | Aggregate pathwise, expose denominators and apply the model-specific acceptance rules. |
 | `decision.py` | Posterior totals and cost scenarios → utility by action and selected level | Apply the same action set, cost units and tie rule to both tracks. Preserve sensitivity results. |
-| `finalize.py` and `notebooks/02_regional_forecasts.ipynb` | Persisted run tables → model report, regional tables and Comet figures | Render and check the saved results, then record a research-release decision. |
+| `finalize.py` and `notebooks/regional_release_report.ipynb` | Persisted run tables → model report, regional tables and Comet figures | Render and check the saved results, then record a research-release decision. |
 | `pipeline.py` | Resolved run request → versioned local artifact directory and stage status | Orchestrate the same stages in local and hosted runs. Make retries idempotent and record failure reasons before promotion. |
 | `prior_checks.py` | Initial training prefix and prior samples → prior predictive table | Check 21-day paths from zero and high historical counts, including extreme and overflow frequencies. |
 | `manifest.py` | Registered dataset version → verified local CSV | Validate manifest records and immutable history, then verify or download the bytes. |

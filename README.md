@@ -4,6 +4,10 @@ This project forecasts reported COVID-19 cases by country for the next 7 and 14 
 
 **Current state.** The baseline reads a verified snapshot, executes raw EDA, fits the hierarchical Poisson model, evaluates rolling historical forecasts, and creates regional and intervention-sensitivity results. The EDA and regional forecast notebooks contain executable analysis. The WISE model remains a later experiment.
 
+## Pilot notebooks · 2021–2022
+
+Run [02 Static](notebooks/02_regional_forecasts.ipynb) and [03 Dynamic](notebooks/03_dynamic_state_space.ipynb), then [04 Bayesian alerts](notebooks/04_bayesian_decision_threshold.ipynb) and [05 Growth](notebooks/05_growth_probability.ipynb). These share [the five-country calendar](SPEC.md#matched-notebook-experiment--20212022) and write to `artifacts/pilot_weekly_2021_2022`. Run `python -m epiwarn.pilot` to precompute missing dynamic fits in parallel. The full release workflow uses a separate [regional report](notebooks/regional_release_report.ipynb).
+
 ## Run the baseline
 
 Use Python 3.12–3.14 from the repository root. The raw snapshot in `dataset/07dec20267/compact.csv` is verified against its known SHA-256 before it is read.
@@ -15,7 +19,7 @@ python -m epiwarn.pipeline --draws 2000 --tune 1500 --output artifacts/my-baseli
 python -m epiwarn.finalize --run-dir artifacts/my-baseline --comet
 ```
 
-The full run executes the EDA notebook first, then evaluates a weekly calendar derived from the registered country and territory panel. The bundled snapshot has 333 planned origins. The baseline fits four chains wherever eligibility permits. The finalization step executes the regional notebook, checks calibration and reporting evidence, and saves the rendered report. It reads forecasts, scoring and decision tables from `artifacts/baseline` by default. Use `EPIWARN_REPORT_DIR` to select another run directory. Choose a new output directory for the full-snapshot run. [Regional notebook](notebooks/02_regional_forecasts.ipynb)
+The full run executes the EDA notebook first, then evaluates a weekly calendar derived from the registered country and territory panel. The bundled snapshot has 333 planned origins. The baseline fits four chains wherever eligibility permits. The finalization step executes the regional notebook, checks calibration and reporting evidence, and saves the rendered report. It reads forecasts, scoring and decision tables from `artifacts/baseline` by default. Use `EPIWARN_REPORT_DIR` to select another run directory. Choose a new output directory for the full-snapshot run. [Regional notebook](notebooks/regional_release_report.ipynb)
 
 For a short diagnostic run on the bundled data, provide `--origin 2023-01-01 --draws 40 --tune 40 --output artifacts/smoke`. The sampler's diagnostic gate remains on hold when evidence is insufficient. A stopped full run can resume with the same command plus `--resume`, provided its data, source and dependency fingerprint still match.
 
@@ -25,7 +29,7 @@ To create the latest completed Sunday issue from the registered snapshot, run `p
 
 1. Read the [project specification](SPEC.md) and the [data inventory](dataset/README.md).
 2. Explore the [raw EDA notebook](notebooks/01_raw_eda.ipynb). It uses the full snapshot for descriptive annual seasonality and recurrence, with a separate training-window analysis for the baseline's preprocessing and feature decisions.
-3. Review the [baseline](docs/baseline.md) and the [regional forecast notebook](notebooks/02_regional_forecasts.ipynb).
+3. Review the [baseline](docs/baseline.md) and the [regional forecast notebook](notebooks/regional_release_report.ipynb).
 4. Use the [WISE specification](docs/wise.md) for the next experiment. Reuse the baseline's frozen evaluation design and report the paired results even if the baseline wins.
 5. Register new immutable snapshots in `dataset/manifest.json`. A change merged to `main` triggers the [GitHub training workflow](.github/workflows/README.md) after its checks. The inherited snapshot requires a hosted URI and GitHub requires an Actions secret before the hosted run can complete.
 
